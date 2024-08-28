@@ -1,0 +1,12 @@
+{
+  "name": "lamdera",
+  "version": "1.0.0",
+  "main": "index.js",
+  "license": "MIT",
+  "scripts": {
+    "start": "lamdera live"
+  },
+  "devDependencies": {
+    "lamdera": "^0.19.1-1.2.1-1"
+  }
+}
