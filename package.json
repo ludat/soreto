@@ -7,6 +7,8 @@
     "start": "lamdera live"
   },
   "devDependencies": {
+    "elm": "^0.19.1-6",
+    "elm-format": "^0.8.7",
     "lamdera": "^0.19.1-1.2.1-1"
   }
 }

@@ -1,14 +1,16 @@
 module Frontend exposing (Model, app)
 
 import Browser.Dom as Dom
-import Debug exposing (toString)
-import Html exposing (Html, button, div, input, text)
+import Browser.Navigation exposing (pushUrl)
+import Html exposing (Html, button, div, input, p, text)
 import Html.Attributes exposing (autofocus, id, placeholder, style, type_, value)
 import Html.Events exposing (keyCode, on, onClick, onInput)
 import Json.Decode as D
 import Lamdera
 import Task
 import Types exposing (..)
+import Url exposing (Url)
+import Url.Parser as Parser exposing ((</>), Parser)
 
 
 {-| Lamdera applications define 'app' instead of 'main'.
@@ -19,7 +21,7 @@ additional update function; updateFromBackend.
 -}
 app =
     Lamdera.frontend
-        { init = \_ _ -> init
+        { init = init
         , update = update
         , updateFromBackend = updateFromBackend
         , view =
@@ -37,9 +39,59 @@ type alias Model =
     FrontendModel
 
 
-init : ( Model, Cmd FrontendMsg )
-init =
-    ( { messages = [], messageFieldContent = "" }, Cmd.none )
+type Route
+    = IndexRoute
+    | AdminRoute Int
+    | ParticipantRoute Int
+    | NotFound
+
+
+urlParser : Parser (Route -> a) a
+urlParser =
+    Parser.oneOf
+        [ Parser.top |> Parser.map IndexRoute
+        , Parser.map AdminRoute (Parser.int </> Parser.s "admin")
+        , Parser.map ParticipantRoute (Parser.int </> Parser.s "participant")
+        ]
+
+
+parseUrl : Url -> Route
+parseUrl url =
+    case Parser.parse urlParser url of
+        Just route ->
+            route
+
+        Nothing ->
+            NotFound
+
+
+init : Url -> Browser.Navigation.Key -> ( Model, Cmd FrontendMsg )
+init url key =
+    let
+        currentRoute =
+            parseUrl url
+
+        appState =
+            case currentRoute of
+                IndexRoute ->
+                    IndexState
+
+                AdminRoute int ->
+                    AdminState { currentSorteo = int }
+
+                ParticipantRoute int ->
+                    ParticipantState { currentSorteo = int }
+
+                NotFound ->
+                    NotFoundState
+    in
+    ( { messages = []
+      , messageFieldContent = ""
+      , appState = appState
+      , navigationKey = key
+      }
+    , Cmd.none
+    )
 
 
 {-| This is the normal frontend update function. It handles all messages that can occur on the frontend.
@@ -47,6 +99,10 @@ init =
 update : FrontendMsg -> Model -> ( Model, Cmd FrontendMsg )
 update msg model =
     case msg of
+        -- Empty msg that does no operations
+        Noop ->
+            ( model, Cmd.none )
+
         -- User has changed the contents of the message field
         MessageFieldChanged s ->
             ( { model | messageFieldContent = s }, Cmd.none )
@@ -61,9 +117,8 @@ update msg model =
                 ]
             )
 
-        -- Empty msg that does no operations
-        Noop ->
-            ( model, Cmd.none )
+        IniciarSorteoClickeado ->
+            ( model, Lamdera.sendToBackend IniciarSorteo )
 
 
 {-| This is the added update function. It handles all messages that can arrive from the backend.
@@ -77,22 +132,40 @@ updateFromBackend msg model =
         MessageReceived message ->
             ( { model | messages = message :: model.messages }, Cmd.batch [ scrollChatToBottom ] )
 
+        SorteoIniciado sorteoId ->
+            ( { model | appState = AdminState { currentSorteo = sorteoId } }
+            , pushUrl model.navigationKey ("/" ++ String.fromInt sorteoId ++ "/admin")
+            )
+
 
 view : Model -> Html FrontendMsg
 view model =
-    div (style "padding" "10px" :: fontStyles)
-        [ model.messages
-            |> List.reverse
-            |> List.map viewMessage
-            |> div
-                [ id "message-box"
-                , style "height" "400px"
-                , style "overflow" "auto"
-                , style "margin-bottom" "15px"
+    case model.appState of
+        IndexState ->
+            div (style "padding" "10px" :: fontStyles)
+                [ button [ onClick IniciarSorteoClickeado ] [ text "Iniciar sorteo" ]
                 ]
-        , chatInput model MessageFieldChanged
-        , button (onClick MessageSubmitted :: fontStyles) [ text "Send" ]
-        ]
+
+        ParticipantState participantState ->
+            div (style "padding" "10px" :: fontStyles)
+                [ p []
+                    [ text "Estas en el sorteo: "
+                    , text <| String.fromInt participantState.currentSorteo
+                    ]
+                ]
+
+        AdminState adminState ->
+            div (style "padding" "10px" :: fontStyles)
+                [ p []
+                    [ text "Create el sorteo: "
+                    , text <| String.fromInt adminState.currentSorteo
+                    ]
+                ]
+
+        NotFoundState ->
+            div (style "padding" "10px" :: fontStyles)
+                [ p [] [ text "404 xd" ]
+                ]
 
 
 chatInput : Model -> (String -> FrontendMsg) -> Html FrontendMsg

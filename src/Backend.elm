@@ -1,8 +1,6 @@
 module Backend exposing (Model, app)
 
 import Lamdera exposing (ClientId, SessionId, broadcast, sendToFrontend)
-import Set exposing (Set, map)
-import Task
 import Types exposing (..)
 
 
@@ -51,6 +49,11 @@ updateFromFrontend sessionId clientId msg model =
         MsgSubmitted text ->
             ( { model | messages = Message clientId text :: model.messages }
             , broadcast (MessageReceived (Message clientId text))
+            )
+
+        IniciarSorteo ->
+            ( model
+            , sendToFrontend clientId (SorteoIniciado 1)
             )
 
 
