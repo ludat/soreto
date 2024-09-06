@@ -1,7 +1,9 @@
 module Types exposing (..)
 
 import Browser.Navigation
+import Dict exposing (Dict)
 import Lamdera exposing (ClientId, SessionId)
+import Set exposing (Set)
 
 
 type alias FrontendModel =
@@ -14,37 +16,46 @@ type alias FrontendModel =
 
 type AppState
     = IndexState
-    | ParticipantState { currentSorteo : Int }
-    | AdminState { currentSorteo : Int }
+    | ParticipantState { sorteoId : Int }
+    | AdminState { sorteoId : Int, sorteo : Maybe Sorteo }
     | NotFoundState
 
 
 type alias BackendModel =
-    { messages : List ChatMsg }
+    { sorteos : Dict SorteoId Sorteo
+    }
+
+
+type alias Sorteo =
+    { admin : SessionId
+    , participantes : Set SessionId
+    }
 
 
 type FrontendMsg
-    = MessageFieldChanged String
-    | MessageSubmitted
-    | IniciarSorteoClickeado
+    = IniciarSorteoClickeado
     | Noop
 
 
 type ToBackend
-    = MsgSubmitted String
-    | IniciarSorteo
+    = IniciarSorteo
+    | JoinParticipante SorteoId
 
 
 type BackendMsg
     = ClientConnected SessionId ClientId
-    | ClientDisconnected SessionId ClientId
     | BNoop
+
+
+type alias SorteoId =
+    Int
 
 
 type ToFrontend
     = HistoryReceived (List ChatMsg)
     | MessageReceived ChatMsg
-    | SorteoIniciado Int
+    | SorteoIniciado SorteoId Sorteo
+    | SorteoUpdated SorteoId Sorteo
 
 
 type ChatMsg

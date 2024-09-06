@@ -1,6 +1,8 @@
 module Backend exposing (Model, app)
 
+import Dict
 import Lamdera exposing (ClientId, SessionId, broadcast, sendToFrontend)
+import Set
 import Types exposing (..)
 
 
@@ -19,7 +21,10 @@ type alias Model =
 
 init : ( Model, Cmd BackendMsg )
 init =
-    ( { messages = [] }, Cmd.none )
+    ( { sorteos = Dict.empty
+      }
+    , Cmd.none
+    )
 
 
 update : BackendMsg -> Model -> ( Model, Cmd BackendMsg )
@@ -28,15 +33,8 @@ update msg model =
         -- A new client has joined! Send them history, and let everyone know
         ClientConnected sessionId clientId ->
             ( model
-            , Cmd.batch
-                [ broadcast (MessageReceived (Joined clientId))
-                , sendToFrontend clientId (HistoryReceived model.messages)
-                ]
+            , Cmd.none
             )
-
-        -- A client has disconnected, let everyone know
-        ClientDisconnected sessionId clientId ->
-            ( model, broadcast (MessageReceived (Left clientId)) )
 
         BNoop ->
             ( model, Cmd.none )
@@ -45,20 +43,42 @@ update msg model =
 updateFromFrontend : SessionId -> ClientId -> ToBackend -> Model -> ( Model, Cmd BackendMsg )
 updateFromFrontend sessionId clientId msg model =
     case msg of
-        -- A client has sent us a new message! Add it to our messages list, and broadcast it to everyone.
-        MsgSubmitted text ->
-            ( { model | messages = Message clientId text :: model.messages }
-            , broadcast (MessageReceived (Message clientId text))
+        IniciarSorteo ->
+            let
+                nuevoSorteo =
+                    { admin = sessionId
+                    , participantes = Set.empty
+                    }
+            in
+            ( { model
+                | sorteos =
+                    model.sorteos
+                        |> Dict.insert 1
+                            nuevoSorteo
+              }
+            , sendToFrontend clientId (SorteoIniciado 1 nuevoSorteo)
             )
 
-        IniciarSorteo ->
-            ( model
-            , sendToFrontend clientId (SorteoIniciado 1)
-            )
+        JoinParticipante sorteoId ->
+            case model.sorteos |> Dict.get sorteoId of
+                Just sorteo ->
+                    let
+                        nuevoSorteo =
+                            { sorteo
+                                | participantes = sorteo.participantes |> Set.insert sessionId
+                            }
+                    in
+                    ( { model
+                        | sorteos =
+                            model.sorteos |> Dict.insert sorteoId nuevoSorteo
+                      }
+                    , sendToFrontend sorteo.admin (SorteoUpdated sorteoId nuevoSorteo)
+                    )
+
+                Nothing ->
+                    ( model, Cmd.none )
 
 
 subscriptions model =
     Sub.batch
-        [ Lamdera.onConnect ClientConnected
-        , Lamdera.onDisconnect ClientDisconnected
-        ]
+        []

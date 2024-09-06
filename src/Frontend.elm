@@ -2,11 +2,12 @@ module Frontend exposing (Model, app)
 
 import Browser.Dom as Dom
 import Browser.Navigation exposing (pushUrl)
-import Html exposing (Html, button, div, input, p, text)
+import Html exposing (Html, button, div, input, p, pre, text)
 import Html.Attributes exposing (autofocus, id, placeholder, style, type_, value)
 import Html.Events exposing (keyCode, on, onClick, onInput)
 import Json.Decode as D
-import Lamdera
+import Lamdera exposing (sendToBackend)
+import Set
 import Task
 import Types exposing (..)
 import Url exposing (Url)
@@ -27,7 +28,7 @@ app =
         , view =
             \model ->
                 { title = "Lamdera chat demo"
-                , body = [ view model ]
+                , body = [ view model, pre [] [ text <| Debug.toString model ] ]
                 }
         , subscriptions = \m -> Sub.none
         , onUrlChange = \_ -> Noop
@@ -71,26 +72,33 @@ init url key =
         currentRoute =
             parseUrl url
 
-        appState =
+        ( appState, cmd ) =
             case currentRoute of
                 IndexRoute ->
-                    IndexState
+                    ( IndexState, Cmd.none )
 
-                AdminRoute int ->
-                    AdminState { currentSorteo = int }
+                AdminRoute sorteoId ->
+                    ( AdminState
+                        { sorteoId = sorteoId
+                        , sorteo = Nothing
+                        }
+                    , Cmd.none
+                    )
 
-                ParticipantRoute int ->
-                    ParticipantState { currentSorteo = int }
+                ParticipantRoute sorteoId ->
+                    ( ParticipantState { sorteoId = sorteoId }
+                    , sendToBackend (JoinParticipante sorteoId)
+                    )
 
                 NotFound ->
-                    NotFoundState
+                    ( NotFoundState, Cmd.none )
     in
     ( { messages = []
       , messageFieldContent = ""
       , appState = appState
       , navigationKey = key
       }
-    , Cmd.none
+    , cmd
     )
 
 
@@ -102,20 +110,6 @@ update msg model =
         -- Empty msg that does no operations
         Noop ->
             ( model, Cmd.none )
-
-        -- User has changed the contents of the message field
-        MessageFieldChanged s ->
-            ( { model | messageFieldContent = s }, Cmd.none )
-
-        -- User has hit the Send button
-        MessageSubmitted ->
-            ( { model | messageFieldContent = "", messages = model.messages }
-            , Cmd.batch
-                [ Lamdera.sendToBackend (MsgSubmitted model.messageFieldContent)
-                , focusMessageInput
-                , scrollChatToBottom
-                ]
-            )
 
         IniciarSorteoClickeado ->
             ( model, Lamdera.sendToBackend IniciarSorteo )
@@ -132,9 +126,31 @@ updateFromBackend msg model =
         MessageReceived message ->
             ( { model | messages = message :: model.messages }, Cmd.batch [ scrollChatToBottom ] )
 
-        SorteoIniciado sorteoId ->
-            ( { model | appState = AdminState { currentSorteo = sorteoId } }
+        SorteoIniciado sorteoId sorteo ->
+            ( { model
+                | appState =
+                    AdminState
+                        { sorteoId = sorteoId
+                        , sorteo = Just sorteo
+                        }
+              }
             , pushUrl model.navigationKey ("/" ++ String.fromInt sorteoId ++ "/admin")
+            )
+
+        SorteoUpdated sorteoId sorteo ->
+            ( { model
+                | appState =
+                    case model.appState of
+                        AdminState adminState ->
+                            AdminState
+                                { adminState
+                                    | sorteo = Just sorteo
+                                }
+
+                        _ ->
+                            model.appState
+              }
+            , Cmd.none
             )
 
 
@@ -150,16 +166,31 @@ view model =
             div (style "padding" "10px" :: fontStyles)
                 [ p []
                     [ text "Estas en el sorteo: "
-                    , text <| String.fromInt participantState.currentSorteo
+                    , text <| String.fromInt participantState.sorteoId
                     ]
                 ]
 
         AdminState adminState ->
             div (style "padding" "10px" :: fontStyles)
                 [ p []
-                    [ text "Create el sorteo: "
-                    , text <| String.fromInt adminState.currentSorteo
+                    [ text "Creaste el sorteo: "
+                    , text <| String.fromInt adminState.sorteoId
                     ]
+                , case adminState.sorteo of
+                    Just sorteo ->
+                        p []
+                            [ text
+                                ("Hay "
+                                    ++ (sorteo.participantes
+                                            |> Set.size
+                                            |> String.fromInt
+                                       )
+                                    ++ " participantes"
+                                )
+                            ]
+
+                    Nothing ->
+                        p [] []
                 ]
 
         NotFoundState ->
@@ -174,7 +205,6 @@ chatInput model msg =
         ([ id "message-input"
          , type_ "text"
          , onInput msg
-         , onEnter MessageSubmitted
          , placeholder model.messageFieldContent
          , value model.messageFieldContent
          , style "width" "300px"
