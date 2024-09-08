@@ -27,7 +27,7 @@ app =
         , updateFromBackend = updateFromBackend
         , view =
             \model ->
-                { title = "Lamdera chat demo"
+                { title = "Lamdera bonsai - Soreto"
                 , body = [ view model, pre [] [ text <| Debug.toString model ] ]
                 }
         , subscriptions = \m -> Sub.none
@@ -86,16 +86,17 @@ init url key =
                     )
 
                 ParticipantRoute sorteoId ->
-                    ( ParticipantState { sorteoId = sorteoId }
+                    ( ParticipantState
+                        { sorteoId = sorteoId
+                        , esGanador = Nothing
+                        }
                     , sendToBackend (JoinParticipante sorteoId)
                     )
 
                 NotFound ->
                     ( NotFoundState, Cmd.none )
     in
-    ( { messages = []
-      , messageFieldContent = ""
-      , appState = appState
+    ( { appState = appState
       , navigationKey = key
       }
     , cmd
@@ -114,18 +115,15 @@ update msg model =
         IniciarSorteoClickeado ->
             ( model, Lamdera.sendToBackend IniciarSorteo )
 
+        Sortear sorteoId ->
+            ( model, Lamdera.sendToBackend (ElegirGanador sorteoId) )
+
 
 {-| This is the added update function. It handles all messages that can arrive from the backend.
 -}
 updateFromBackend : ToFrontend -> Model -> ( Model, Cmd FrontendMsg )
 updateFromBackend msg model =
     case msg of
-        HistoryReceived messages ->
-            ( { model | messages = messages }, Cmd.batch [ scrollChatToBottom ] )
-
-        MessageReceived message ->
-            ( { model | messages = message :: model.messages }, Cmd.batch [ scrollChatToBottom ] )
-
         SorteoIniciado sorteoId sorteo ->
             ( { model
                 | appState =
@@ -153,6 +151,22 @@ updateFromBackend msg model =
             , Cmd.none
             )
 
+        GanadorElegido sorteoId ->
+            ( { model
+                | appState =
+                    case model.appState of
+                        ParticipantState participantState ->
+                            ParticipantState
+                                { participantState
+                                    | esGanador = Just True
+                                }
+
+                        _ ->
+                            model.appState
+              }
+            , Cmd.none
+            )
+
 
 view : Model -> Html FrontendMsg
 view model =
@@ -168,6 +182,15 @@ view model =
                     [ text "Estas en el sorteo: "
                     , text <| String.fromInt participantState.sorteoId
                     ]
+                , case participantState.esGanador of
+                    Just True ->
+                        p [] [ text "Ganaste wachin :)" ]
+
+                    Just False ->
+                        p [] [ text "Perdiste wachin :(" ]
+
+                    Nothing ->
+                        text ""
                 ]
 
         AdminState adminState ->
@@ -178,54 +201,28 @@ view model =
                     ]
                 , case adminState.sorteo of
                     Just sorteo ->
-                        p []
-                            [ text
-                                ("Hay "
-                                    ++ (sorteo.participantes
-                                            |> Set.size
-                                            |> String.fromInt
-                                       )
-                                    ++ " participantes"
-                                )
+                        div []
+                            [ p []
+                                [ text
+                                    ("Hay "
+                                        ++ (sorteo.participantes
+                                                |> Set.size
+                                                |> String.fromInt
+                                           )
+                                        ++ " participantes"
+                                    )
+                                ]
+                            , button [ onClick (Sortear adminState.sorteoId) ] [ text "Sortear" ]
                             ]
 
                     Nothing ->
-                        p [] []
+                        text ""
                 ]
 
         NotFoundState ->
             div (style "padding" "10px" :: fontStyles)
                 [ p [] [ text "404 xd" ]
                 ]
-
-
-chatInput : Model -> (String -> FrontendMsg) -> Html FrontendMsg
-chatInput model msg =
-    input
-        ([ id "message-input"
-         , type_ "text"
-         , onInput msg
-         , placeholder model.messageFieldContent
-         , value model.messageFieldContent
-         , style "width" "300px"
-         , autofocus True
-         ]
-            ++ fontStyles
-        )
-        []
-
-
-viewMessage : ChatMsg -> Html msg
-viewMessage msg =
-    case msg of
-        Joined clientId ->
-            div [ style "font-style" "italic" ] [ text <| String.left 6 clientId ++ " joined the chat" ]
-
-        Left clientId ->
-            div [ style "font-style" "italic" ] [ text <| String.left 6 clientId ++ " left the chat" ]
-
-        Message clientId message ->
-            div [] [ text <| "[" ++ String.left 6 clientId ++ "]: " ++ message ]
 
 
 fontStyles : List (Html.Attribute msg)
@@ -238,11 +235,6 @@ scrollChatToBottom =
     Dom.getViewportOf "message-box"
         |> Task.andThen (\info -> Dom.setViewportOf "message-box" 0 info.scene.height)
         |> Task.attempt (\_ -> Noop)
-
-
-focusMessageInput : Cmd FrontendMsg
-focusMessageInput =
-    Task.attempt (always Noop) (Dom.focus "message-input")
 
 
 onEnter : FrontendMsg -> Html.Attribute FrontendMsg

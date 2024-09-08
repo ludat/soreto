@@ -7,16 +7,14 @@ import Set exposing (Set)
 
 
 type alias FrontendModel =
-    { messages : List ChatMsg
-    , messageFieldContent : String
-    , appState : AppState
+    { appState : AppState
     , navigationKey : Browser.Navigation.Key
     }
 
 
 type AppState
     = IndexState
-    | ParticipantState { sorteoId : Int }
+    | ParticipantState { sorteoId : Int, esGanador : Maybe Bool }
     | AdminState { sorteoId : Int, sorteo : Maybe Sorteo }
     | NotFoundState
 
@@ -28,22 +26,24 @@ type alias BackendModel =
 
 type alias Sorteo =
     { admin : SessionId
-    , participantes : Set SessionId
+    , participantes : Set Participante
     }
 
 
 type FrontendMsg
     = IniciarSorteoClickeado
+    | Sortear SorteoId
     | Noop
 
 
 type ToBackend
     = IniciarSorteo
     | JoinParticipante SorteoId
+    | ElegirGanador SorteoId
 
 
 type BackendMsg
-    = ClientConnected SessionId ClientId
+    = ClientConnected Participante ClientId
     | BNoop
 
 
@@ -51,14 +51,11 @@ type alias SorteoId =
     Int
 
 
+type alias Participante =
+    SessionId
+
+
 type ToFrontend
-    = HistoryReceived (List ChatMsg)
-    | MessageReceived ChatMsg
-    | SorteoIniciado SorteoId Sorteo
+    = SorteoIniciado SorteoId Sorteo
     | SorteoUpdated SorteoId Sorteo
-
-
-type ChatMsg
-    = Joined ClientId
-    | Left ClientId
-    | Message ClientId String
+    | GanadorElegido SorteoId

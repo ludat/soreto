@@ -1,7 +1,7 @@
 module Backend exposing (Model, app)
 
 import Dict
-import Lamdera exposing (ClientId, SessionId, broadcast, sendToFrontend)
+import Lamdera exposing (ClientId, SessionId, sendToFrontend)
 import Set
 import Types exposing (..)
 
@@ -73,6 +73,21 @@ updateFromFrontend sessionId clientId msg model =
                             model.sorteos |> Dict.insert sorteoId nuevoSorteo
                       }
                     , sendToFrontend sorteo.admin (SorteoUpdated sorteoId nuevoSorteo)
+                    )
+
+                Nothing ->
+                    ( model, Cmd.none )
+
+        ElegirGanador sorteoId ->
+            case model.sorteos |> Dict.get sorteoId of
+                Just sorteo ->
+                    ( model
+                    , case Set.toList sorteo.participantes of
+                        ganador :: _ ->
+                            sendToFrontend ganador (GanadorElegido sorteoId)
+
+                        _ ->
+                            Cmd.none
                     )
 
                 Nothing ->
