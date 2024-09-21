@@ -46,6 +46,7 @@ type ToBackend
 
 type BackendMsg
     = ClientConnected Participante ClientId
+    | IniciarSorteoConIdNuevo SessionId Int
     | BNoop
 
 

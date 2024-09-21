@@ -2,6 +2,7 @@ module Backend exposing (Model, app)
 
 import Dict
 import Lamdera exposing (ClientId, SessionId, sendToFrontend)
+import Random
 import Set
 import Types exposing (..)
 
@@ -39,24 +40,33 @@ update msg model =
         BNoop ->
             ( model, Cmd.none )
 
-
-updateFromFrontend : SessionId -> ClientId -> ToBackend -> Model -> ( Model, Cmd BackendMsg )
-updateFromFrontend sessionId clientId msg model =
-    case msg of
-        IniciarSorteo ->
+        IniciarSorteoConIdNuevo adminSessionId nuevoSorteoId ->
             let
                 nuevoSorteo =
-                    { admin = sessionId
+                    { admin = adminSessionId
                     , participantes = Set.empty
                     }
             in
             ( { model
                 | sorteos =
                     model.sorteos
-                        |> Dict.insert 1
+                        |> Dict.insert nuevoSorteoId
                             nuevoSorteo
               }
-            , sendToFrontend clientId (SorteoIniciado 1 nuevoSorteo)
+            , sendToFrontend adminSessionId (SorteoIniciado nuevoSorteoId nuevoSorteo)
+            )
+
+
+updateFromFrontend : SessionId -> ClientId -> ToBackend -> Model -> ( Model, Cmd BackendMsg )
+updateFromFrontend sessionId clientId msg model =
+    case msg of
+        IniciarSorteo ->
+            ( model
+            , Random.generate
+                (\numeroRandom ->
+                    IniciarSorteoConIdNuevo sessionId numeroRandom
+                )
+                (Random.int 0 Random.maxInt)
             )
 
         JoinParticipante sorteoId ->
