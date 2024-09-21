@@ -3,10 +3,11 @@ module Frontend exposing (Model, app)
 import Browser.Dom as Dom
 import Browser.Navigation exposing (pushUrl)
 import Html exposing (Html, button, div, p, pre, text)
-import Html.Attributes exposing (style)
+import Html.Attributes as SvgA exposing (style)
 import Html.Events exposing (keyCode, on, onClick)
 import Json.Decode as D
 import Lamdera exposing (sendToBackend)
+import QRCode
 import RemoteData exposing (RemoteData(..))
 import Set
 import Task
@@ -44,7 +45,7 @@ type alias Model =
 type Route
     = IndexRoute
     | AdminRoute Int
-    | ParticipantRoute Int
+    | ParticipanteRoute Int
     | NotFound
 
 
@@ -53,7 +54,7 @@ urlParser =
     Parser.oneOf
         [ Parser.top |> Parser.map IndexRoute
         , Parser.map AdminRoute (Parser.int </> Parser.s "admin")
-        , Parser.map ParticipantRoute (Parser.int </> Parser.s "participant")
+        , Parser.map ParticipanteRoute (Parser.int </> Parser.s "participante")
         ]
 
 
@@ -86,7 +87,7 @@ init url key =
                     , sendToBackend (GetSorteo sorteoId)
                     )
 
-                ParticipantRoute sorteoId ->
+                ParticipanteRoute sorteoId ->
                     ( ParticipantState
                         { sorteoId = sorteoId
                         , esGanador = Nothing
@@ -231,6 +232,7 @@ view model =
                                         ++ " participantes"
                                     )
                                 ]
+                            , qrView adminState.sorteoId
                             , button [ onClick (Sortear adminState.sorteoId) ] [ text "Sortear" ]
                             ]
 
@@ -248,6 +250,19 @@ view model =
             div (style "padding" "10px" :: fontStyles)
                 [ p [] [ text "404 xd" ]
                 ]
+
+
+qrView : SorteoId -> Html msg
+qrView sorteoId =
+    QRCode.fromString ("http://localhost:8000/" ++ String.fromInt sorteoId ++ "/participante")
+        |> Result.map
+            (QRCode.toSvg
+                [ SvgA.width 500
+                , SvgA.height 500
+                ]
+            )
+        |> Result.withDefault
+            (Html.text "Error al generar el código QR")
 
 
 fontStyles : List (Html.Attribute msg)
