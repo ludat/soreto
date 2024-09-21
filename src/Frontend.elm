@@ -2,11 +2,12 @@ module Frontend exposing (Model, app)
 
 import Browser.Dom as Dom
 import Browser.Navigation exposing (pushUrl)
-import Html exposing (Html, button, div, input, p, pre, text)
-import Html.Attributes exposing (autofocus, id, placeholder, style, type_, value)
-import Html.Events exposing (keyCode, on, onClick, onInput)
+import Html exposing (Html, button, div, p, pre, text)
+import Html.Attributes exposing (style)
+import Html.Events exposing (keyCode, on, onClick)
 import Json.Decode as D
 import Lamdera exposing (sendToBackend)
+import RemoteData exposing (RemoteData(..))
 import Set
 import Task
 import Types exposing (..)
@@ -80,9 +81,9 @@ init url key =
                 AdminRoute sorteoId ->
                     ( AdminState
                         { sorteoId = sorteoId
-                        , sorteo = Nothing
+                        , sorteo = Loading
                         }
-                    , Cmd.none
+                    , sendToBackend (GetSorteo sorteoId)
                     )
 
                 ParticipantRoute sorteoId ->
@@ -129,7 +130,7 @@ updateFromBackend msg model =
                 | appState =
                     AdminState
                         { sorteoId = sorteoId
-                        , sorteo = Just sorteo
+                        , sorteo = Success sorteo
                         }
               }
             , pushUrl model.navigationKey ("/" ++ String.fromInt sorteoId ++ "/admin")
@@ -142,7 +143,7 @@ updateFromBackend msg model =
                         AdminState adminState ->
                             AdminState
                                 { adminState
-                                    | sorteo = Just sorteo
+                                    | sorteo = Success sorteo
                                 }
 
                         _ ->
@@ -159,6 +160,28 @@ updateFromBackend msg model =
                             ParticipantState
                                 { participantState
                                     | esGanador = Just True
+                                }
+
+                        _ ->
+                            model.appState
+              }
+            , Cmd.none
+            )
+
+        SorteoFetched sorteoId maybeSorteo ->
+            ( { model
+                | appState =
+                    case model.appState of
+                        AdminState adminState ->
+                            AdminState
+                                { adminState
+                                    | sorteo =
+                                        case maybeSorteo of
+                                            Just sorteo ->
+                                                Success sorteo
+
+                                            Nothing ->
+                                                Failure "No existe el sorteo"
                                 }
 
                         _ ->
@@ -195,12 +218,8 @@ view model =
 
         AdminState adminState ->
             div (style "padding" "10px" :: fontStyles)
-                [ p []
-                    [ text "Creaste el sorteo: "
-                    , text <| String.fromInt adminState.sorteoId
-                    ]
-                , case adminState.sorteo of
-                    Just sorteo ->
+                [ case adminState.sorteo of
+                    Success sorteo ->
                         div []
                             [ p []
                                 [ text
@@ -215,8 +234,14 @@ view model =
                             , button [ onClick (Sortear adminState.sorteoId) ] [ text "Sortear" ]
                             ]
 
-                    Nothing ->
-                        text ""
+                    Loading ->
+                        text "Cargando sorteo..."
+
+                    Failure error ->
+                        text error
+
+                    NotAsked ->
+                        text "Me morí xP"
                 ]
 
         NotFoundState ->

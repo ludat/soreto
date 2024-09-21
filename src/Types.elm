@@ -3,6 +3,7 @@ module Types exposing (..)
 import Browser.Navigation
 import Dict exposing (Dict)
 import Lamdera exposing (ClientId, SessionId)
+import RemoteData exposing (RemoteData)
 import Set exposing (Set)
 
 
@@ -15,7 +16,7 @@ type alias FrontendModel =
 type AppState
     = IndexState
     | ParticipantState { sorteoId : Int, esGanador : Maybe Bool }
-    | AdminState { sorteoId : Int, sorteo : Maybe Sorteo }
+    | AdminState { sorteoId : Int, sorteo : RemoteData String Sorteo }
     | NotFoundState
 
 
@@ -40,6 +41,7 @@ type ToBackend
     = IniciarSorteo
     | JoinParticipante SorteoId
     | ElegirGanador SorteoId
+    | GetSorteo SorteoId
 
 
 type BackendMsg
@@ -59,3 +61,4 @@ type ToFrontend
     = SorteoIniciado SorteoId Sorteo
     | SorteoUpdated SorteoId Sorteo
     | GanadorElegido SorteoId
+    | SorteoFetched SorteoId (Maybe Sorteo)

@@ -93,6 +93,13 @@ updateFromFrontend sessionId clientId msg model =
                 Nothing ->
                     ( model, Cmd.none )
 
+        GetSorteo sorteoId ->
+            let
+                sorteoActual =
+                    Dict.get sorteoId model.sorteos
+            in
+            ( model, sendToFrontend clientId (SorteoFetched sorteoId sorteoActual) )
+
 
 subscriptions model =
     Sub.batch
