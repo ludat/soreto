@@ -2,8 +2,8 @@ module Frontend exposing (Model, app)
 
 import Browser.Dom as Dom
 import Browser.Navigation exposing (pushUrl)
-import Html exposing (Html, button, div, p, pre, text)
-import Html.Attributes as SvgA exposing (style)
+import Html exposing (Html, button, div, h2, img, p, pre, text)
+import Html.Attributes as SvgA exposing (src, style, width)
 import Html.Events exposing (keyCode, on, onClick)
 import Json.Decode as D
 import Lamdera exposing (sendToBackend)
@@ -201,10 +201,24 @@ view model =
                 ]
 
         ParticipantState participantState ->
-            div (style "padding" "10px" :: fontStyles)
+            div (centeredContainerStyles ++ centeredContentStyles ++ fontStyles)
                 [ p []
                     [ text "Estas en el sorteo: "
                     , text <| String.fromInt participantState.sorteoId
+                    ]
+                , div [ style "position" "relative" ]
+                    [ img [ src "/public/ticket.png" ] []
+                    , p
+                        [ style "position" "absolute"
+                        , style "top" "50%"
+                        , style "left" "50%"
+                        , style "transform" "translate(-50%, -50%)"
+                        , style "font-size" "5rem"
+                        , style "color" "#4C4C4C"
+                        , style "font-weight" "bold"
+                        , style "margin" "20px 0 0"
+                        ]
+                        [ text "42" ]
                     ]
                 , case participantState.esGanador of
                     Just True ->
@@ -218,11 +232,11 @@ view model =
                 ]
 
         AdminState adminState ->
-            div (style "padding" "10px" :: fontStyles)
+            div (centeredContainerStyles ++ centeredContentStyles ++ fontStyles)
                 [ case adminState.sorteo of
                     Success sorteo ->
                         div []
-                            [ p []
+                            [ h2 []
                                 [ text
                                     ("Hay "
                                         ++ (sorteo.participantes
@@ -233,7 +247,7 @@ view model =
                                     )
                                 ]
                             , qrView adminState.sorteoId
-                            , button [ onClick (Sortear adminState.sorteoId) ] [ text "Sortear" ]
+                            , button (buttonStyles ++ [ onClick (Sortear adminState.sorteoId) ]) [ text "Sortear" ]
                             ]
 
                     Loading ->
@@ -268,6 +282,32 @@ qrView sorteoId =
 fontStyles : List (Html.Attribute msg)
 fontStyles =
     [ style "font-family" "Helvetica", style "font-size" "14px", style "line-height" "1.5" ]
+
+
+centeredContainerStyles : List (Html.Attribute msg)
+centeredContainerStyles =
+    [ style "padding" "10px", style "margin" "0 auto", style "max-width" "800px" ]
+
+
+centeredContentStyles : List (Html.Attribute msg)
+centeredContentStyles =
+    [ style "display" "flex"
+    , style "justify-content" "center"
+    , style "text-align" "center"
+    , style "align-items" "center"
+    , style "flex-direction" "column"
+    ]
+
+
+buttonStyles : List (Html.Attribute msg)
+buttonStyles =
+    [ style "display" "block"
+    , style "border-radius" "16px"
+    , style "width" "100%"
+    , style "max-width" "150px"
+    , style "margin" "0 auto"
+    , style "padding" "8px 16px"
+    ]
 
 
 scrollChatToBottom : Cmd FrontendMsg
