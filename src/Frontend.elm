@@ -2,7 +2,7 @@ module Frontend exposing (Model, app)
 
 import Browser.Dom as Dom
 import Browser.Navigation exposing (pushUrl)
-import Html exposing (Html, button, div, h2, img, p, pre, text)
+import Html exposing (Html, button, div, h2, img, node, p, pre, text)
 import Html.Attributes as SvgA exposing (src, style, width)
 import Html.Events exposing (keyCode, on, onClick)
 import Json.Decode as D
@@ -30,7 +30,17 @@ app =
         , view =
             \model ->
                 { title = "Lamdera bonsai - Soreto"
-                , body = [ view model, pre [] [ text <| Debug.toString model ] ]
+
+                --, body = [ view model, pre [] [ text <| Debug.toString model ] ]
+                , body =
+                    node "style"
+                        []
+                        [ text """
+                             html, body {
+                                 height: 100%;
+                             }
+                         """ ]
+                        :: [ view model ]
                 }
         , subscriptions = \m -> Sub.none
         , onUrlChange = \_ -> Noop
@@ -196,73 +206,90 @@ view : Model -> Html FrontendMsg
 view model =
     case model.appState of
         IndexState ->
-            div (style "padding" "10px" :: fontStyles)
-                [ button [ onClick IniciarSorteoClickeado ] [ text "Iniciar sorteo" ]
+            div backgroundStyles
+                [ div (centeredContainerStyles ++ centeredContentStyles ++ fontStyles)
+                    [ img
+                        [ src "https://cdn-icons-png.flaticon.com/512/7051/7051094.png"
+                        , style "width" "100%"
+                        , style "max-width" "300px"
+                        , style "margin" "3rem 0"
+                        ]
+                        []
+                    , button (buttonStyles ++ [ onClick IniciarSorteoClickeado ]) [ text "Iniciar sorteo" ]
+                    ]
                 ]
 
         ParticipantState participantState ->
-            div (centeredContainerStyles ++ centeredContentStyles ++ fontStyles)
-                [ p []
-                    [ text "Estas en el sorteo: "
-                    , text <| String.fromInt participantState.sorteoId
-                    ]
-                , div [ style "position" "relative" ]
-                    [ img [ src "/public/ticket.png" ] []
-                    , p
-                        [ style "position" "absolute"
-                        , style "top" "50%"
-                        , style "left" "50%"
-                        , style "transform" "translate(-50%, -50%)"
-                        , style "font-size" "5rem"
-                        , style "color" "#4C4C4C"
-                        , style "font-weight" "bold"
-                        , style "margin" "20px 0 0"
+            div backgroundStyles
+                [ div (centeredContainerStyles ++ centeredContentStyles ++ fontStyles)
+                    [ p []
+                        [ text "¡Ya estás participando! 🎉" ]
+                    , div [ style "position" "relative" ]
+                        [ img
+                            [ src "/public/ticket.png"
+                            , style "filter" "drop-shadow(2px 4px 6px #c4c4c4)"
+                            ]
+                            []
+                        , p
+                            [ style "position" "absolute"
+                            , style "top" "50%"
+                            , style "left" "50%"
+                            , style "transform" "translate(-50%, -50%)"
+                            , style "font-size" "5rem"
+                            , style "color" "#4C4C4C"
+                            , style "font-weight" "bold"
+                            , style "margin" "20px 0 0"
+                            ]
+                            [ text "42" ]
                         ]
-                        [ text "42" ]
+                    , case participantState.esGanador of
+                        Just True ->
+                            p [] [ text "Ganaste wachin :)" ]
+
+                        Just False ->
+                            p [] [ text "Perdiste wachin :(" ]
+
+                        Nothing ->
+                            text ""
                     ]
-                , case participantState.esGanador of
-                    Just True ->
-                        p [] [ text "Ganaste wachin :)" ]
-
-                    Just False ->
-                        p [] [ text "Perdiste wachin :(" ]
-
-                    Nothing ->
-                        text ""
                 ]
 
         AdminState adminState ->
-            div (centeredContainerStyles ++ centeredContentStyles ++ fontStyles)
-                [ case adminState.sorteo of
-                    Success sorteo ->
-                        div []
-                            [ h2 []
-                                [ text
-                                    ("Hay "
-                                        ++ (sorteo.participantes
-                                                |> Set.size
-                                                |> String.fromInt
-                                           )
-                                        ++ " participantes"
-                                    )
+            div backgroundStyles
+                [ div (centeredContainerStyles ++ centeredContentStyles ++ fontStyles)
+                    [ case adminState.sorteo of
+                        Success sorteo ->
+                            div []
+                                [ h2 []
+                                    [ text
+                                        ("Hay "
+                                            ++ (sorteo.participantes
+                                                    |> Set.size
+                                                    |> String.fromInt
+                                               )
+                                            ++ " participantes"
+                                        )
+                                    ]
+                                , qrView adminState.sorteoId
+                                , button (buttonStyles ++ [ onClick (Sortear adminState.sorteoId) ]) [ text "Sortear" ]
                                 ]
-                            , qrView adminState.sorteoId
-                            , button (buttonStyles ++ [ onClick (Sortear adminState.sorteoId) ]) [ text "Sortear" ]
-                            ]
 
-                    Loading ->
-                        text "Cargando sorteo..."
+                        Loading ->
+                            text "Cargando sorteo..."
 
-                    Failure error ->
-                        text error
+                        Failure error ->
+                            text error
 
-                    NotAsked ->
-                        text "Me morí xP"
+                        NotAsked ->
+                            text "Me morí xP"
+                    ]
                 ]
 
         NotFoundState ->
-            div (style "padding" "10px" :: fontStyles)
-                [ p [] [ text "404 xd" ]
+            div backgroundStyles
+                [ div (style "padding" "10px" :: fontStyles)
+                    [ p [] [ text "404 xD" ]
+                    ]
                 ]
 
 
@@ -273,6 +300,7 @@ qrView sorteoId =
             (QRCode.toSvg
                 [ SvgA.width 500
                 , SvgA.height 500
+                , style "width" "100%"
                 ]
             )
         |> Result.withDefault
@@ -281,12 +309,23 @@ qrView sorteoId =
 
 fontStyles : List (Html.Attribute msg)
 fontStyles =
-    [ style "font-family" "Helvetica", style "font-size" "14px", style "line-height" "1.5" ]
+    [ style "font-family" "Helvetica", style "font-size" "18px", style "line-height" "1.5" ]
+
+
+backgroundStyles : List (Html.Attribute msg)
+backgroundStyles =
+    [ style "background-color" "ivory"
+    , style "background" "linear-gradient(135deg, rgba(175,219,167,1) 0%, rgba(255,255,240,1) 35%, rgba(225,209,249,1) 100%)"
+    , style "height" "100%"
+    ]
 
 
 centeredContainerStyles : List (Html.Attribute msg)
 centeredContainerStyles =
-    [ style "padding" "10px", style "margin" "0 auto", style "max-width" "800px" ]
+    [ style "padding" "24px"
+    , style "margin" "0 auto"
+    , style "max-width" "800px"
+    ]
 
 
 centeredContentStyles : List (Html.Attribute msg)
@@ -302,11 +341,17 @@ centeredContentStyles =
 buttonStyles : List (Html.Attribute msg)
 buttonStyles =
     [ style "display" "block"
-    , style "border-radius" "16px"
+    , style "border-radius" "24px"
     , style "width" "100%"
-    , style "max-width" "150px"
-    , style "margin" "0 auto"
-    , style "padding" "8px 16px"
+    , style "max-width" "250px"
+    , style "margin" "0 auto 24px"
+    , style "padding" "12px 18px"
+    , style "border-color" "transparent"
+    , style "background-color" "rgb(156 226 141)"
+    , style "font-weight" "bold"
+    , style "font-size" "16px"
+    , style "text-transform" "uppercase"
+    , style "letter-spacing" "1.1px"
     ]
 
 
