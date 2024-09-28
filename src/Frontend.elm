@@ -209,7 +209,7 @@ view model =
             div backgroundStyles
                 [ div (centeredContainerStyles ++ centeredContentStyles ++ fontStyles)
                     [ img
-                        [ src "https://cdn-icons-png.flaticon.com/512/7051/7051094.png"
+                        [ src "/public/regalo.png"
                         , style "width" "100%"
                         , style "max-width" "300px"
                         , style "margin" "3rem 0"
