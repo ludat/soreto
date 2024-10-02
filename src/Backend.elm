@@ -2,7 +2,9 @@ module Backend exposing (Model, app)
 
 import Dict
 import Lamdera exposing (ClientId, SessionId, sendToFrontend)
+import List.Extra as List
 import Random
+import RemoteData exposing (RemoteData(..))
 import Set
 import Types exposing (..)
 
@@ -44,7 +46,7 @@ update msg model =
             let
                 nuevoSorteo =
                     { admin = adminSessionId
-                    , participantes = Set.empty
+                    , participantes = []
                     }
             in
             ( { model
@@ -72,27 +74,40 @@ updateFromFrontend sessionId clientId msg model =
         JoinParticipante sorteoId ->
             case model.sorteos |> Dict.get sorteoId of
                 Just sorteo ->
-                    let
-                        nuevoSorteo =
-                            { sorteo
-                                | participantes = sorteo.participantes |> Set.insert sessionId
-                            }
-                    in
-                    ( { model
-                        | sorteos =
-                            model.sorteos |> Dict.insert sorteoId nuevoSorteo
-                      }
-                    , sendToFrontend sorteo.admin (SorteoUpdated sorteoId nuevoSorteo)
-                    )
+                    case List.elemIndex sessionId sorteo.participantes of
+                        Just posicionAnterior ->
+                            ( model
+                            , sendToFrontend sessionId (SorteoJoinedResponse sorteoId <| Success (posicionAnterior + 1))
+                            )
+
+                        Nothing ->
+                            let
+                                numero =
+                                    List.length sorteo.participantes + 1
+
+                                nuevoSorteo =
+                                    { sorteo
+                                        | participantes = sorteo.participantes |> List.append [ sessionId ]
+                                    }
+                            in
+                            ( { model
+                                | sorteos =
+                                    model.sorteos |> Dict.insert sorteoId nuevoSorteo
+                              }
+                            , Cmd.batch
+                                [ sendToFrontend sorteo.admin (SorteoUpdated sorteoId nuevoSorteo)
+                                , sendToFrontend sessionId (SorteoJoinedResponse sorteoId <| Success numero)
+                                ]
+                            )
 
                 Nothing ->
-                    ( model, Cmd.none )
+                    ( model, sendToFrontend sessionId (SorteoJoinedResponse sorteoId <| RemoteData.Failure "El sorteo no existe") )
 
         ElegirGanador sorteoId ->
             case model.sorteos |> Dict.get sorteoId of
                 Just sorteo ->
                     ( model
-                    , case Set.toList sorteo.participantes of
+                    , case sorteo.participantes of
                         ganador :: _ ->
                             sendToFrontend ganador (GanadorElegido sorteoId)
 

@@ -102,6 +102,7 @@ init url key =
                     ( ParticipantState
                         { sorteoId = sorteoId
                         , esGanador = Nothing
+                        , numero = Loading
                         }
                     , sendToBackend (JoinParticipante sorteoId)
                     )
@@ -202,6 +203,22 @@ updateFromBackend msg model =
             , Cmd.none
             )
 
+        SorteoJoinedResponse sorteoId remoteNumero ->
+            ( { model
+                | appState =
+                    case model.appState of
+                        ParticipantState participantState ->
+                            ParticipantState
+                                { participantState
+                                    | numero = remoteNumero
+                                }
+
+                        _ ->
+                            model.appState
+              }
+            , Cmd.none
+            )
+
 
 view : Model -> Html FrontendMsg
 view model =
@@ -277,7 +294,19 @@ view model =
                                     , style "font-weight" "bold"
                                     , style "margin" "20px 0 0"
                                     ]
-                                    [ text "42" ]
+                                    [ case participantState.numero of
+                                        Success numero ->
+                                            text <| String.fromInt <| numero
+
+                                        NotAsked ->
+                                            text "??"
+
+                                        Loading ->
+                                            text "cargando"
+
+                                        Failure e ->
+                                            text <| "falle" ++ e
+                                    ]
                                 ]
                             ]
                 ]
@@ -293,7 +322,7 @@ view model =
                                         [ text
                                             ("Hay "
                                                 ++ (sorteo.participantes
-                                                        |> Set.size
+                                                        |> List.length
                                                         |> String.fromInt
                                                    )
                                                 ++ " participantes"
