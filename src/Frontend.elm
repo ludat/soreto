@@ -101,7 +101,7 @@ init url key =
                 ParticipanteRoute sorteoId ->
                     ( ParticipantState
                         { sorteoId = sorteoId
-                        , esGanador = Nothing
+                        , ganador = Nothing
                         , numero = Loading
                         }
                     , sendToBackend (JoinParticipante sorteoId)
@@ -165,18 +165,28 @@ updateFromBackend msg model =
             , Cmd.none
             )
 
-        GanadorElegido sorteoId ->
+        GanadorElegido sorteoId numeroGanador ->
             ( { model
                 | appState =
                     case model.appState of
                         ParticipantState participantState ->
                             ParticipantState
                                 { participantState
-                                    | esGanador = Just True
+                                    | ganador = Just numeroGanador
                                 }
 
-                        _ ->
-                            model.appState
+                        IndexState ->
+                            IndexState
+
+                        AdminState adminState ->
+                            AdminState
+                                { adminState
+                                    | sorteo =
+                                        adminState.sorteo |> RemoteData.map (\sorteo -> { sorteo | ganador = Just numeroGanador })
+                                }
+
+                        NotFoundState ->
+                            NotFoundState
               }
             , Cmd.none
             )
@@ -239,76 +249,77 @@ view model =
 
         ParticipantState participantState ->
             div backgroundStyles
-                [ case participantState.esGanador of
-                    Just True ->
-                        div (centeredContainerStyles ++ centeredContentStyles ++ fontStyles)
-                            [ p [ style "font-size" "32px" ] [ text "🥳" ]
-                            , p
-                                [ style "font-size" "32px"
-                                , style "font-weight" "bold"
-                                ]
-                                [ p [ style "color" "firebrick" ] [ text "¡Ganaste!" ] ]
-                            , img
-                                [ src "/public/trofeo.webp"
-                                , style "width" "100%"
-                                , style "max-width" "300px"
-                                ]
-                                []
-                            , img
-                                [ src "/public/confetti.gif"
-                                , style "height" "100%"
-                                , style "min-width" "100%"
-                                , style "position" "absolute"
-                                , style "top" "0"
-                                , style "left" "0"
-                                ]
-                                []
-                            ]
+                [ case participantState.numero of
+                    Loading ->
+                        p [] [ text "cargando numero" ]
 
-                    Just False ->
-                        p [] [ text "Perdiste wachin :(" ]
+                    NotAsked ->
+                        p [] [ text "cargando numero" ]
 
-                    Nothing ->
-                        div (centeredContainerStyles ++ centeredContentStyles ++ fontStyles)
-                            [ p [ style "font-size" "32px", style "margin" "3rem 0 1rem" ] [ text "🎉" ]
-                            , p
-                                [ style "font-size" "32px"
-                                , style "margin" "1rem 0 3rem"
-                                , style "line-height" "1.1"
-                                , style "font-weight" "bold"
-                                ]
-                                [ text "¡Ya estás participando!" ]
-                            , div [ style "position" "relative" ]
-                                [ img
-                                    [ src "/public/ticket.png"
-                                    , style "filter" "drop-shadow(2px 4px 6px #c4c4c4)"
+                    Failure e ->
+                        p [] [ text <| "algo fallo: " ++ e ]
+
+                    Success numero ->
+                        case participantState.ganador of
+                            Just numeroGanador ->
+                                if numero == numeroGanador then
+                                    div (centeredContainerStyles ++ centeredContentStyles ++ fontStyles)
+                                        [ p [ style "font-size" "32px" ] [ text "🥳" ]
+                                        , p
+                                            [ style "font-size" "32px"
+                                            , style "font-weight" "bold"
+                                            ]
+                                            [ p [ style "color" "firebrick" ] [ text "¡Ganaste!" ] ]
+                                        , img
+                                            [ src "/public/trofeo.webp"
+                                            , style "width" "100%"
+                                            , style "max-width" "300px"
+                                            ]
+                                            []
+                                        , img
+                                            [ src "/public/confetti.gif"
+                                            , style "height" "100%"
+                                            , style "min-width" "100%"
+                                            , style "position" "absolute"
+                                            , style "top" "0"
+                                            , style "left" "0"
+                                            ]
+                                            []
+                                        ]
+
+                                else
+                                    p [] [ text "Perdiste wachin :(" ]
+
+                            Nothing ->
+                                div (centeredContainerStyles ++ centeredContentStyles ++ fontStyles)
+                                    [ p [ style "font-size" "32px", style "margin" "3rem 0 1rem" ] [ text "🎉" ]
+                                    , p
+                                        [ style "font-size" "32px"
+                                        , style "margin" "1rem 0 3rem"
+                                        , style "line-height" "1.1"
+                                        , style "font-weight" "bold"
+                                        ]
+                                        [ text "¡Ya estás participando!" ]
+                                    , div [ style "position" "relative" ]
+                                        [ img
+                                            [ src "/public/ticket.png"
+                                            , style "filter" "drop-shadow(2px 4px 6px #c4c4c4)"
+                                            ]
+                                            []
+                                        , p
+                                            [ style "position" "absolute"
+                                            , style "top" "50%"
+                                            , style "left" "50%"
+                                            , style "transform" "translate(-50%, -50%)"
+                                            , style "font-size" "5rem"
+                                            , style "color" "#4C4C4C"
+                                            , style "font-weight" "bold"
+                                            , style "margin" "20px 0 0"
+                                            ]
+                                            [ text <| String.fromInt <| numero
+                                            ]
+                                        ]
                                     ]
-                                    []
-                                , p
-                                    [ style "position" "absolute"
-                                    , style "top" "50%"
-                                    , style "left" "50%"
-                                    , style "transform" "translate(-50%, -50%)"
-                                    , style "font-size" "5rem"
-                                    , style "color" "#4C4C4C"
-                                    , style "font-weight" "bold"
-                                    , style "margin" "20px 0 0"
-                                    ]
-                                    [ case participantState.numero of
-                                        Success numero ->
-                                            text <| String.fromInt <| numero
-
-                                        NotAsked ->
-                                            text "??"
-
-                                        Loading ->
-                                            text "cargando"
-
-                                        Failure e ->
-                                            text <| "falle" ++ e
-                                    ]
-                                ]
-                            ]
                 ]
 
         AdminState adminState ->
@@ -330,7 +341,12 @@ view model =
                                         ]
                                     ]
                                 , qrView adminState.sorteoId
-                                , button (buttonStyles ++ [ onClick (Sortear adminState.sorteoId) ]) [ p [ style "color" "indigo", style "margin" "0" ] [ text "Sortear" ] ]
+                                , case sorteo.ganador of
+                                    Nothing ->
+                                        button (buttonStyles ++ [ onClick (Sortear adminState.sorteoId) ]) [ p [ style "color" "indigo", style "margin" "0" ] [ text "Sortear" ] ]
+
+                                    Just ganador ->
+                                        text <| "el ganador es: " ++ String.fromInt ganador
                                 ]
 
                         Loading ->

@@ -47,6 +47,7 @@ update msg model =
                 nuevoSorteo =
                     { admin = adminSessionId
                     , participantes = []
+                    , ganador = Nothing
                     }
             in
             ( { model
@@ -106,10 +107,16 @@ updateFromFrontend sessionId clientId msg model =
         ElegirGanador sorteoId ->
             case model.sorteos |> Dict.get sorteoId of
                 Just sorteo ->
-                    ( model
+                    ( { model | sorteos = model.sorteos |> Dict.insert sorteoId { sorteo | ganador = Just 1 } }
                     , case sorteo.participantes of
-                        ganador :: _ ->
-                            sendToFrontend ganador (GanadorElegido sorteoId)
+                        ganador :: perdedores ->
+                            Cmd.batch
+                                [ sendToFrontend sorteo.admin (GanadorElegido sorteoId 1)
+                                , sendToFrontend ganador (GanadorElegido sorteoId 1)
+                                , perdedores
+                                    |> List.map (\perdedorSessionId -> sendToFrontend perdedorSessionId <| GanadorElegido sorteoId 1)
+                                    |> Cmd.batch
+                                ]
 
                         _ ->
                             Cmd.none

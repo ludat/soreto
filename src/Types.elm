@@ -15,7 +15,7 @@ type alias FrontendModel =
 
 type AppState
     = IndexState
-    | ParticipantState { sorteoId : Int, numero : RemoteData String Int, esGanador : Maybe Bool }
+    | ParticipantState { sorteoId : Int, numero : RemoteData String Int, ganador : Maybe Int }
     | AdminState { sorteoId : Int, sorteo : RemoteData String Sorteo }
     | NotFoundState
 
@@ -28,6 +28,7 @@ type alias BackendModel =
 type alias Sorteo =
     { admin : SessionId
     , participantes : List Participante
+    , ganador : Maybe Int
     }
 
 
@@ -62,5 +63,5 @@ type ToFrontend
     = SorteoIniciado SorteoId Sorteo
     | SorteoUpdated SorteoId Sorteo
     | SorteoJoinedResponse SorteoId (RemoteData String Int)
-    | GanadorElegido SorteoId
+    | GanadorElegido SorteoId Int
     | SorteoFetched SorteoId (Maybe Sorteo)
