@@ -211,47 +211,74 @@ view model =
                     [ img
                         [ src "/public/regalo.png"
                         , style "width" "100%"
-                        , style "max-width" "300px"
-                        , style "margin" "3rem 0"
+                        , style "max-width" "280px"
+                        , style "margin" "8rem 0 5rem"
                         ]
                         []
-                    , button (buttonStyles ++ [ onClick IniciarSorteoClickeado ]) [ text "Iniciar sorteo" ]
+                    , button (buttonStyles ++ [ onClick IniciarSorteoClickeado ]) [ p [ style "color" "indigo", style "margin" "0" ] [ text "Iniciar sorteo" ] ]
                     ]
                 ]
 
         ParticipantState participantState ->
             div backgroundStyles
-                [ div (centeredContainerStyles ++ centeredContentStyles ++ fontStyles)
-                    [ p []
-                        [ text "¡Ya estás participando! 🎉" ]
-                    , div [ style "position" "relative" ]
-                        [ img
-                            [ src "/public/ticket.png"
-                            , style "filter" "drop-shadow(2px 4px 6px #c4c4c4)"
+                [ case participantState.esGanador of
+                    Just True ->
+                        div (centeredContainerStyles ++ centeredContentStyles ++ fontStyles)
+                            [ p [ style "font-size" "32px" ] [ text "🥳" ]
+                            , p
+                                [ style "font-size" "32px"
+                                , style "font-weight" "bold"
+                                ]
+                                [ p [ style "color" "firebrick" ] [ text "¡Ganaste!" ] ]
+                            , img
+                                [ src "/public/trofeo.webp"
+                                , style "width" "100%"
+                                , style "max-width" "300px"
+                                ]
+                                []
+                            , img
+                                [ src "/public/confetti.gif"
+                                , style "height" "100%"
+                                , style "min-width" "100%"
+                                , style "position" "absolute"
+                                , style "top" "0"
+                                , style "left" "0"
+                                ]
+                                []
                             ]
-                            []
-                        , p
-                            [ style "position" "absolute"
-                            , style "top" "50%"
-                            , style "left" "50%"
-                            , style "transform" "translate(-50%, -50%)"
-                            , style "font-size" "5rem"
-                            , style "color" "#4C4C4C"
-                            , style "font-weight" "bold"
-                            , style "margin" "20px 0 0"
+
+                    Just False ->
+                        p [] [ text "Perdiste wachin :(" ]
+
+                    Nothing ->
+                        div (centeredContainerStyles ++ centeredContentStyles ++ fontStyles)
+                            [ p [ style "font-size" "32px", style "margin" "3rem 0 1rem" ] [ text "🎉" ]
+                            , p
+                                [ style "font-size" "32px"
+                                , style "margin" "1rem 0 3rem"
+                                , style "line-height" "1.1"
+                                , style "font-weight" "bold"
+                                ]
+                                [ text "¡Ya estás participando!" ]
+                            , div [ style "position" "relative" ]
+                                [ img
+                                    [ src "/public/ticket.png"
+                                    , style "filter" "drop-shadow(2px 4px 6px #c4c4c4)"
+                                    ]
+                                    []
+                                , p
+                                    [ style "position" "absolute"
+                                    , style "top" "50%"
+                                    , style "left" "50%"
+                                    , style "transform" "translate(-50%, -50%)"
+                                    , style "font-size" "5rem"
+                                    , style "color" "#4C4C4C"
+                                    , style "font-weight" "bold"
+                                    , style "margin" "20px 0 0"
+                                    ]
+                                    [ text "42" ]
+                                ]
                             ]
-                            [ text "42" ]
-                        ]
-                    , case participantState.esGanador of
-                        Just True ->
-                            p [] [ text "Ganaste wachin :)" ]
-
-                        Just False ->
-                            p [] [ text "Perdiste wachin :(" ]
-
-                        Nothing ->
-                            text ""
-                    ]
                 ]
 
         AdminState adminState ->
@@ -260,18 +287,20 @@ view model =
                     [ case adminState.sorteo of
                         Success sorteo ->
                             div []
-                                [ h2 []
-                                    [ text
-                                        ("Hay "
-                                            ++ (sorteo.participantes
-                                                    |> Set.size
-                                                    |> String.fromInt
-                                               )
-                                            ++ " participantes"
-                                        )
+                                [ h2 [ style "margin-bottom" "0" ]
+                                    [ p [ style "margin" "5rem 0 1rem" ]
+                                        [ text
+                                            ("Hay "
+                                                ++ (sorteo.participantes
+                                                        |> Set.size
+                                                        |> String.fromInt
+                                                   )
+                                                ++ " participantes"
+                                            )
+                                        ]
                                     ]
                                 , qrView adminState.sorteoId
-                                , button (buttonStyles ++ [ onClick (Sortear adminState.sorteoId) ]) [ text "Sortear" ]
+                                , button (buttonStyles ++ [ onClick (Sortear adminState.sorteoId) ]) [ p [ style "color" "indigo", style "margin" "0" ] [ text "Sortear" ] ]
                                 ]
 
                         Loading ->
@@ -299,8 +328,9 @@ qrView sorteoId =
         |> Result.map
             (QRCode.toSvg
                 [ SvgA.width 500
-                , SvgA.height 500
                 , style "width" "100%"
+                , style "stroke" "indigo"
+                , style "margin" "0 0 2rem"
                 ]
             )
         |> Result.withDefault
@@ -309,7 +339,11 @@ qrView sorteoId =
 
 fontStyles : List (Html.Attribute msg)
 fontStyles =
-    [ style "font-family" "Helvetica", style "font-size" "18px", style "line-height" "1.5" ]
+    [ style "font-family" "Helvetica"
+    , style "font-size" "18px"
+    , style "line-height" "1.5"
+    , style "color" "indigo"
+    ]
 
 
 backgroundStyles : List (Html.Attribute msg)
@@ -345,13 +379,14 @@ buttonStyles =
     , style "width" "100%"
     , style "max-width" "250px"
     , style "margin" "0 auto 24px"
-    , style "padding" "12px 18px"
+    , style "padding" "14px 20px"
     , style "border-color" "transparent"
     , style "background-color" "rgb(156 226 141)"
     , style "font-weight" "bold"
     , style "font-size" "16px"
     , style "text-transform" "uppercase"
     , style "letter-spacing" "1.1px"
+    , style "cursor" "pointer"
     ]
 
 
