@@ -34,6 +34,7 @@ type alias Sorteo =
 
 type FrontendMsg
     = IniciarSorteoClickeado
+    | ReiniciarSorteoClieckeado SorteoId
     | Sortear SorteoId
     | Noop
 
@@ -42,6 +43,7 @@ type ToBackend
     = IniciarSorteo
     | JoinParticipante SorteoId
     | ElegirGanador SorteoId
+    | ReiniciarSorteo SorteoId
     | GetSorteo SorteoId
 
 
@@ -63,6 +65,7 @@ type alias Participante =
 type ToFrontend
     = SorteoIniciado SorteoId Sorteo
     | SorteoUpdated SorteoId Sorteo
+    | SorteoReiniciado SorteoId
     | SorteoJoinedResponse SorteoId (RemoteData String Int)
     | GanadorElegido SorteoId Int
     | SorteoFetched SorteoId (Maybe Sorteo)

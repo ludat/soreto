@@ -132,6 +132,9 @@ update msg model =
         Sortear sorteoId ->
             ( model, Lamdera.sendToBackend (ElegirGanador sorteoId) )
 
+        ReiniciarSorteoClieckeado sorteoId ->
+            ( model, Lamdera.sendToBackend (ReiniciarSorteo sorteoId) )
+
 
 {-| This is the added update function. It handles all messages that can arrive from the backend.
 -}
@@ -221,6 +224,22 @@ updateFromBackend msg model =
                             ParticipantState
                                 { participantState
                                     | numero = remoteNumero
+                                }
+
+                        _ ->
+                            model.appState
+              }
+            , Cmd.none
+            )
+
+        SorteoReiniciado sorteoId ->
+            ( { model
+                | appState =
+                    case model.appState of
+                        ParticipantState participantState ->
+                            ParticipantState
+                                { participantState
+                                    | ganador = Nothing
                                 }
 
                         _ ->
@@ -346,7 +365,12 @@ view model =
                                         button (buttonStyles ++ [ onClick (Sortear adminState.sorteoId) ]) [ p [ style "color" "indigo", style "margin" "0" ] [ text "Sortear" ] ]
 
                                     Just ganador ->
-                                        text <| "el ganador es: " ++ String.fromInt ganador
+                                        div []
+                                            [ text <| "el ganador es: " ++ String.fromInt ganador
+                                            , button
+                                                (buttonStyles ++ [ onClick (ReiniciarSorteoClieckeado adminState.sorteoId) ])
+                                                [ p [ style "color" "indigo", style "margin" "0" ] [ text "Reiniciar sorteo" ] ]
+                                            ]
                                 ]
 
                         Loading ->

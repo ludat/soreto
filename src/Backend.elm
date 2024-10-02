@@ -146,6 +146,25 @@ updateFromFrontend sessionId clientId msg model =
             in
             ( model, sendToFrontend clientId (SorteoFetched sorteoId sorteoActual) )
 
+        ReiniciarSorteo sorteoId ->
+            case model.sorteos |> Dict.get sorteoId of
+                Just sorteo ->
+                    let
+                        nuevoSorteo =
+                            { sorteo | ganador = Nothing }
+                    in
+                    ( { model | sorteos = model.sorteos |> Dict.insert sorteoId nuevoSorteo }
+                    , Cmd.batch
+                        [ sendToFrontend sorteo.admin <| SorteoUpdated sorteoId nuevoSorteo
+                        , sorteo.participantes
+                            |> List.map (\participante -> sendToFrontend participante <| SorteoReiniciado sorteoId)
+                            |> Cmd.batch
+                        ]
+                    )
+
+                Nothing ->
+                    ( model, Cmd.none )
+
 
 subscriptions model =
     Sub.batch
