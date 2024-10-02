@@ -59,6 +59,27 @@ update msg model =
             , sendToFrontend adminSessionId (SorteoIniciado nuevoSorteoId nuevoSorteo)
             )
 
+        ElegirGanadorBack sorteoId numeroGanador ->
+            case model.sorteos |> Dict.get sorteoId of
+                Just sorteo ->
+                    ( { model | sorteos = model.sorteos |> Dict.insert sorteoId { sorteo | ganador = Just numeroGanador } }
+                    , case sorteo.participantes of
+                        ganador :: perdedores ->
+                            Cmd.batch
+                                [ sendToFrontend sorteo.admin (GanadorElegido sorteoId numeroGanador)
+                                , sendToFrontend ganador (GanadorElegido sorteoId numeroGanador)
+                                , perdedores
+                                    |> List.map (\perdedorSessionId -> sendToFrontend perdedorSessionId <| GanadorElegido sorteoId numeroGanador)
+                                    |> Cmd.batch
+                                ]
+
+                        _ ->
+                            Cmd.none
+                    )
+
+                Nothing ->
+                    ( model, Cmd.none )
+
 
 updateFromFrontend : SessionId -> ClientId -> ToBackend -> Model -> ( Model, Cmd BackendMsg )
 updateFromFrontend sessionId clientId msg model =
@@ -107,19 +128,12 @@ updateFromFrontend sessionId clientId msg model =
         ElegirGanador sorteoId ->
             case model.sorteos |> Dict.get sorteoId of
                 Just sorteo ->
-                    ( { model | sorteos = model.sorteos |> Dict.insert sorteoId { sorteo | ganador = Just 1 } }
-                    , case sorteo.participantes of
-                        ganador :: perdedores ->
-                            Cmd.batch
-                                [ sendToFrontend sorteo.admin (GanadorElegido sorteoId 1)
-                                , sendToFrontend ganador (GanadorElegido sorteoId 1)
-                                , perdedores
-                                    |> List.map (\perdedorSessionId -> sendToFrontend perdedorSessionId <| GanadorElegido sorteoId 1)
-                                    |> Cmd.batch
-                                ]
-
-                        _ ->
-                            Cmd.none
+                    ( model
+                    , Random.generate
+                        (\numeroRandom ->
+                            ElegirGanadorBack sorteoId numeroRandom
+                        )
+                        (Random.int 1 (List.length sorteo.participantes))
                     )
 
                 Nothing ->

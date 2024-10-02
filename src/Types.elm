@@ -48,6 +48,7 @@ type ToBackend
 type BackendMsg
     = ClientConnected Participante ClientId
     | IniciarSorteoConIdNuevo SessionId Int
+    | ElegirGanadorBack SorteoId Int
     | BNoop
 
 
