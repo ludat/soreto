@@ -40,6 +40,12 @@ app =
                              html, body {
                                  height: 100%;
                              }
+
+                             @keyframes sway  {
+                                 0% { transform: rotate(5deg); }
+                                 50% { transform: rotate(-4deg); }
+                                 100% { transform: rotate(5deg); }
+                             }
                          """ ]
                         :: [ view model ]
                 }
@@ -260,6 +266,8 @@ view model =
                         , style "width" "100%"
                         , style "max-width" "280px"
                         , style "margin" "8rem 0 5rem"
+                        , style "animation" "sway 2.4s infinite"
+                        , style "animation-timing-function" "ease-in-out"
                         ]
                         []
                     , button (buttonStyles ++ [ onClick IniciarSorteoClickeado ]) [ p [ style "color" "indigo", style "margin" "0" ] [ text "Iniciar sorteo" ] ]
@@ -307,7 +315,23 @@ view model =
                                         ]
 
                                 else
-                                    p [] [ text "Perdiste wachin :(" ]
+                                    div (centeredContainerStyles ++ centeredContentStyles ++ fontStyles)
+                                        [ p
+                                            [ style "font-size" "32px"
+                                            , style "line-height" "1.1"
+                                            , style "margin" "6rem 0 1rem"
+                                            , style "font-weight" "bold"
+                                            , style "max-width" "18rem"
+                                            ]
+                                            [ text "¡Más suerte para la próxima!" ]
+                                        , img
+                                            [ src "/public/llorando.gif"
+                                            , style "width" "100%"
+                                            , style "max-width" "300px"
+                                            , style "filter" "hue-rotate(50deg)"
+                                            ]
+                                            []
+                                        ]
 
                             Nothing ->
                                 div (centeredContainerStyles ++ centeredContentStyles ++ fontStyles)
@@ -319,7 +343,11 @@ view model =
                                         , style "font-weight" "bold"
                                         ]
                                         [ text "¡Ya estás participando!" ]
-                                    , div [ style "position" "relative" ]
+                                    , div
+                                        [ style "position" "relative"
+                                        , style "animation" "sway 2.4s infinite"
+                                        , style "animation-timing-function" "ease-in-out"
+                                        ]
                                         [ img
                                             [ src "/public/ticket.png"
                                             , style "filter" "drop-shadow(2px 4px 6px #c4c4c4)"
@@ -346,32 +374,69 @@ view model =
                 [ div (centeredContainerStyles ++ centeredContentStyles ++ fontStyles)
                     [ case adminState.sorteo of
                         Success sorteo ->
-                            div []
-                                [ h2 [ style "margin-bottom" "0" ]
-                                    [ p [ style "margin" "5rem 0 1rem" ]
-                                        [ text
-                                            ("Hay "
-                                                ++ (sorteo.participantes
-                                                        |> List.length
-                                                        |> String.fromInt
-                                                   )
-                                                ++ " participantes"
-                                            )
+                            case sorteo.ganador of
+                                Nothing ->
+                                    div []
+                                        [ h2 [ style "margin-bottom" "0" ]
+                                            [ p [ style "margin" "5rem 0 1rem" ]
+                                                [ text
+                                                    ("Hay "
+                                                        ++ (sorteo.participantes
+                                                                |> List.length
+                                                                |> String.fromInt
+                                                           )
+                                                        ++ " participantes"
+                                                    )
+                                                ]
+                                            ]
+                                        , qrView adminState.sorteoId
+                                        , button
+                                            (buttonStyles ++ [ onClick (Sortear adminState.sorteoId) ])
+                                            [ p [ style "color" "indigo", style "margin" "0" ] [ text "Sortear" ] ]
                                         ]
-                                    ]
-                                , qrView adminState.sorteoId
-                                , case sorteo.ganador of
-                                    Nothing ->
-                                        button (buttonStyles ++ [ onClick (Sortear adminState.sorteoId) ]) [ p [ style "color" "indigo", style "margin" "0" ] [ text "Sortear" ] ]
 
-                                    Just ganador ->
-                                        div []
-                                            [ text <| "el ganador es: " ++ String.fromInt ganador
+                                Just ganador ->
+                                    div [ style "margin-top" "6rem" ]
+                                        [ p [ style "font-size" "32px" ] [ text "El ganador es..." ]
+                                        , div [ style "position" "relative", style "z-index" "1" ]
+                                            [ img
+                                                [ src "/public/trofeo.webp"
+                                                , style "width" "100%"
+                                                , style "max-width" "300px"
+                                                , style "margin-bottom" "4rem"
+                                                ]
+                                                []
+                                            , p
+                                                [ style "position" "absolute"
+                                                , style "margin" "0"
+                                                , style "top" "160px"
+                                                , style "left" "50%"
+                                                , style "transform" "translate(-50%, -50%)"
+                                                , style "font-size" "3rem"
+                                                , style "font-weight" "bold"
+                                                ]
+                                                [ text <| String.fromInt ganador ]
                                             , button
                                                 (buttonStyles ++ [ onClick (ReiniciarSorteoClieckeado adminState.sorteoId) ])
                                                 [ p [ style "color" "indigo", style "margin" "0" ] [ text "Reiniciar sorteo" ] ]
                                             ]
-                                ]
+                                        , img
+                                            [ src "/public/confetti.gif"
+                                            , style "position" "absolute"
+                                            , style "top" "0"
+                                            , style "left" "0"
+                                            , style "width" "45%"
+                                            ]
+                                            []
+                                        , img
+                                            [ src "/public/confetti.gif"
+                                            , style "position" "absolute"
+                                            , style "top" "0"
+                                            , style "right" "0"
+                                            , style "width" "45%"
+                                            ]
+                                            []
+                                        ]
 
                         Loading ->
                             text "Cargando sorteo..."
@@ -419,7 +484,7 @@ fontStyles =
 backgroundStyles : List (Html.Attribute msg)
 backgroundStyles =
     [ style "background-color" "ivory"
-    , style "background" "linear-gradient(135deg, rgba(175,219,167,1) 0%, rgba(255,255,240,1) 35%, rgba(225,209,249,1) 100%)"
+    , style "background" "linear-gradient(135deg, rgb(150 208 139) 0%, rgb(255, 255, 240) 35%, rgb(195, 173, 227) 100%)"
     , style "height" "100%"
     ]
 
