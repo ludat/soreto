@@ -2,6 +2,7 @@ module Frontend exposing (Model, app)
 
 import Browser.Dom as Dom
 import Browser.Navigation exposing (pushUrl)
+import Env
 import Html exposing (Html, button, div, h2, img, node, p, pre, text)
 import Html.Attributes as SvgA exposing (src, style, width)
 import Html.Events exposing (keyCode, on, onClick)
@@ -324,7 +325,7 @@ view model =
 
 qrView : SorteoId -> Html msg
 qrView sorteoId =
-    QRCode.fromString ("http://localhost:8000/" ++ String.fromInt sorteoId ++ "/participante")
+    QRCode.fromString (Env.host ++ String.fromInt sorteoId ++ "/participante")
         |> Result.map
             (QRCode.toSvg
                 [ SvgA.width 500

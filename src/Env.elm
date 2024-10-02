@@ -4,5 +4,6 @@ module Env exposing (..)
 -- See https://dashboard.lamdera.app/docs/environment for more info.
 
 
-dummyConfigItem =
-  ""
+host : String
+host =
+    "http://localhost:8000/"
