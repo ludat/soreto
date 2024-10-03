@@ -262,7 +262,7 @@ view model =
             div backgroundStyles
                 [ div (centeredContainerStyles ++ centeredContentStyles ++ fontStyles)
                     [ img
-                        [ src "/public/regalo.png"
+                        [ src "/regalo.png"
                         , style "width" "100%"
                         , style "max-width" "280px"
                         , style "margin" "8rem 0 5rem"
@@ -298,13 +298,13 @@ view model =
                                             ]
                                             [ p [ style "color" "firebrick" ] [ text "¡Ganaste!" ] ]
                                         , img
-                                            [ src "/public/trofeo.webp"
+                                            [ src "/trofeo.webp"
                                             , style "width" "100%"
                                             , style "max-width" "300px"
                                             ]
                                             []
                                         , img
-                                            [ src "/public/confetti.gif"
+                                            [ src "/confetti.gif"
                                             , style "height" "100%"
                                             , style "min-width" "100%"
                                             , style "position" "absolute"
@@ -325,7 +325,7 @@ view model =
                                             ]
                                             [ text "¡Más suerte para la próxima!" ]
                                         , img
-                                            [ src "/public/llorando.gif"
+                                            [ src "/llorando.gif"
                                             , style "width" "100%"
                                             , style "max-width" "300px"
                                             , style "filter" "hue-rotate(50deg)"
@@ -349,7 +349,7 @@ view model =
                                         , style "animation-timing-function" "ease-in-out"
                                         ]
                                         [ img
-                                            [ src "/public/ticket.png"
+                                            [ src "/ticket.png"
                                             , style "filter" "drop-shadow(2px 4px 6px #c4c4c4)"
                                             ]
                                             []
@@ -400,7 +400,7 @@ view model =
                                         [ p [ style "font-size" "32px" ] [ text "El ganador es..." ]
                                         , div [ style "position" "relative", style "z-index" "1" ]
                                             [ img
-                                                [ src "/public/trofeo.webp"
+                                                [ src "/trofeo.webp"
                                                 , style "width" "100%"
                                                 , style "max-width" "300px"
                                                 , style "margin-bottom" "4rem"
@@ -421,7 +421,7 @@ view model =
                                                 [ p [ style "color" "indigo", style "margin" "0" ] [ text "Reiniciar sorteo" ] ]
                                             ]
                                         , img
-                                            [ src "/public/confetti.gif"
+                                            [ src "/confetti.gif"
                                             , style "position" "absolute"
                                             , style "top" "0"
                                             , style "left" "0"
@@ -429,7 +429,7 @@ view model =
                                             ]
                                             []
                                         , img
-                                            [ src "/public/confetti.gif"
+                                            [ src "/confetti.gif"
                                             , style "position" "absolute"
                                             , style "top" "0"
                                             , style "right" "0"
