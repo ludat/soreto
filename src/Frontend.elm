@@ -277,10 +277,14 @@ view model =
             div backgroundStyles
                 [ case participantState.estado of
                     Loading ->
-                        p [] [ text "cargando numero" ]
+                        div (centeredContainerStyles ++ centeredContentStyles ++ fontStyles)
+                            [ p [] [ text "Cargando..." ]
+                            ]
 
                     NotAsked ->
-                        p [] [ text "cargando numero" ]
+                        div (centeredContainerStyles ++ centeredContentStyles ++ fontStyles)
+                            [ p [] [ text "Cargando..." ]
+                            ]
 
                     Failure e ->
                         p [] [ text <| "algo fallo: " ++ e ]
