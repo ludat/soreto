@@ -107,8 +107,7 @@ init url key =
                 ParticipanteRoute sorteoId ->
                     ( ParticipantState
                         { sorteoId = sorteoId
-                        , ganador = Nothing
-                        , numero = Loading
+                        , estado = Loading
                         }
                     , sendToBackend (JoinParticipante sorteoId)
                     )
@@ -181,7 +180,7 @@ updateFromBackend msg model =
                         ParticipantState participantState ->
                             ParticipantState
                                 { participantState
-                                    | ganador = Just numeroGanador
+                                    | estado = RemoteData.map (\estado -> { estado | ganador = Just numeroGanador }) participantState.estado
                                 }
 
                         IndexState ->
@@ -222,14 +221,14 @@ updateFromBackend msg model =
             , Cmd.none
             )
 
-        SorteoJoinedResponse sorteoId remoteNumero ->
+        SorteoJoinResponse sorteoId remoteNumero ->
             ( { model
                 | appState =
                     case model.appState of
                         ParticipantState participantState ->
                             ParticipantState
                                 { participantState
-                                    | numero = remoteNumero
+                                    | estado = remoteNumero
                                 }
 
                         _ ->
@@ -238,14 +237,14 @@ updateFromBackend msg model =
             , Cmd.none
             )
 
-        SorteoReiniciado sorteoId ->
+        SorteoReiniciado sorteoId estadoParticipante ->
             ( { model
                 | appState =
                     case model.appState of
                         ParticipantState participantState ->
                             ParticipantState
                                 { participantState
-                                    | ganador = Nothing
+                                    | estado = Success estadoParticipante
                                 }
 
                         _ ->
@@ -276,7 +275,7 @@ view model =
 
         ParticipantState participantState ->
             div backgroundStyles
-                [ case participantState.numero of
+                [ case participantState.estado of
                     Loading ->
                         p [] [ text "cargando numero" ]
 
@@ -286,10 +285,10 @@ view model =
                     Failure e ->
                         p [] [ text <| "algo fallo: " ++ e ]
 
-                    Success numero ->
-                        case participantState.ganador of
+                    Success estadoParticipante ->
+                        case estadoParticipante.ganador of
                             Just numeroGanador ->
-                                if numero == numeroGanador then
+                                if estadoParticipante.numero == numeroGanador then
                                     div (centeredContainerStyles ++ centeredContentStyles ++ fontStyles)
                                         [ p [ style "font-size" "32px" ] [ text "🥳" ]
                                         , p
@@ -363,7 +362,7 @@ view model =
                                             , style "font-weight" "bold"
                                             , style "margin" "20px 0 0"
                                             ]
-                                            [ text <| String.fromInt <| numero
+                                            [ text <| String.fromInt <| estadoParticipante.numero
                                             ]
                                         ]
                                     ]

@@ -99,7 +99,7 @@ updateFromFrontend sessionId clientId msg model =
                     case List.elemIndex sessionId sorteo.participantes of
                         Just posicionAnterior ->
                             ( model
-                            , sendToFrontend sessionId (SorteoJoinedResponse sorteoId <| Success (posicionAnterior + 1))
+                            , sendToFrontend sessionId (SorteoJoinResponse sorteoId <| Success { numero = posicionAnterior + 1, ganador = sorteo.ganador })
                             )
 
                         Nothing ->
@@ -118,12 +118,12 @@ updateFromFrontend sessionId clientId msg model =
                               }
                             , Cmd.batch
                                 [ sendToFrontend sorteo.admin (SorteoUpdated sorteoId nuevoSorteo)
-                                , sendToFrontend sessionId (SorteoJoinedResponse sorteoId <| Success numero)
+                                , sendToFrontend sessionId (SorteoJoinResponse sorteoId <| Success { numero = numero, ganador = sorteo.ganador })
                                 ]
                             )
 
                 Nothing ->
-                    ( model, sendToFrontend sessionId (SorteoJoinedResponse sorteoId <| RemoteData.Failure "El sorteo no existe") )
+                    ( model, sendToFrontend sessionId (SorteoJoinResponse sorteoId <| RemoteData.Failure "El sorteo no existe") )
 
         ElegirGanador sorteoId ->
             case model.sorteos |> Dict.get sorteoId of
@@ -157,7 +157,7 @@ updateFromFrontend sessionId clientId msg model =
                     , Cmd.batch
                         [ sendToFrontend sorteo.admin <| SorteoUpdated sorteoId nuevoSorteo
                         , sorteo.participantes
-                            |> List.map (\participante -> sendToFrontend participante <| SorteoReiniciado sorteoId)
+                            |> List.indexedMap (\numero participante -> sendToFrontend participante <| SorteoReiniciado sorteoId { numero = numero + 1, ganador = Nothing })
                             |> Cmd.batch
                         ]
                     )
