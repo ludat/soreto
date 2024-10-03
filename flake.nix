@@ -1,5 +1,6 @@
 {
   inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     utils.url = "github:numtide/flake-utils";
   };
   outputs = { self, nixpkgs, utils }: utils.lib.eachDefaultSystem (system:
@@ -14,6 +15,7 @@
         buildInputs = with pkgs; [
           nodejs
           yarn
+          elmPackages.lamdera
         ];
       };
     }
